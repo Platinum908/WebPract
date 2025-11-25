@@ -1,0 +1,74 @@
+﻿@page "/employeeWithouEducation"
+@using WebPract.DataAccess
+@using WebPract.DataAccess.Model
+
+<h3>Сотрудники без высшего образования</h3>
+
+@if (employees == null)
+{
+    <p>Загрузка...</p>
+}
+else if (employees.Count == 0)
+{
+    <div class="alert alert-info">
+        Все сотрудники имеют высшее образование.
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>ФИО</th>
+                    <th>Должность</th>
+                    <th>Отдел</th>
+                    <th>Уровень образования</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var emp in employees)
+                {
+                    <tr>
+                        <td>@emp.LastName @emp.FirstName @emp.MiddleName</td>
+                        <td>@emp.Position.Title</td>
+                        <td>@emp.Department.Name</td>
+                        <td>
+                            @if (emp.Educations.Any())
+                            {
+                                @(string.Join(", ", emp.Educations.Select(e => e.Level))) 
+                            }
+                            else
+                            {
+                                <em>Не указано</em>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private List<Employee>? employees;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var query = @"
+        {
+            employeesWithoutHigherEducation {
+                id
+                lastName
+                firstName
+                middleName
+                position { title }
+                department { name }
+                educations { level }
+            }
+        }";
+
+        employees = await Query.ExecuteQueryReturnListAsync<Employee>(
+            "employeesWithoutHigherEducation", query);
+    }
+}

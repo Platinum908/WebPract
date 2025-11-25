@@ -1,0 +1,76 @@
+﻿@page "/employees/children-count"
+@using WebPract.DataAccess
+@using WebPract.DataAccess.Model
+
+<h3>Количество детей у сотрудников</h3>
+
+@if (employees == null)
+{
+    <p>Загрузка...</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped">
+            <thead>
+            <tr>
+                <th>ФИО</th>
+                <th>Отдел</th>
+                <th>Количество детей</th>
+                <th>Дети</th>
+            </tr>
+            </thead>
+            <tbody>
+            @foreach (var emp in employees.OrderBy(e => e.LastName))
+            {
+                <tr>
+                    <td>@emp.LastName @emp.FirstName</td>
+                    <td>@emp.Department.Name</td>
+                    <td>@emp.ChildrenCount</td>
+                    <td>
+                        @if (emp.Children != null && emp.Children.Any())
+                        {
+                            <ul style="margin: 0; padding-left: 20px;">
+                                @foreach (var child in emp.Children)
+                                {
+                                    <li>@child.LastName @child.FirstName</li>
+                                }
+                            </ul>
+                        }
+                        else
+                        {
+                            <span>Нет детей</span>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private List<Employee>? employees;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var query = @"
+        query {
+            employees {
+                lastName
+                firstName
+                childrenCount
+                children {
+                    lastName
+                    firstName
+                }
+                department {
+                    name
+                }
+            }
+        }";
+
+        employees = await Query.ExecuteQueryReturnListAsync<Employee>(
+            "employees", query);
+    }
+}

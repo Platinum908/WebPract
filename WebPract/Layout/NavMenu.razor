@@ -1,0 +1,71 @@
+﻿<div class="top-row ps-3 navbar navbar-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="">WebPract</a>
+        <button title="Navigation menu" class="navbar-toggler" @onclick="ToggleNavMenu">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+    </div>
+</div>
+
+<div class="@NavMenuCssClass nav-scrollable" @onclick="ToggleNavMenu">
+    <nav class="nav flex-column">
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
+                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
+            </NavLink>
+        </div>
+
+        <div class="nav-item px-2">
+            <NavLink class="nav-link" href="employees">
+                <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Сотрудники
+            </NavLink>
+        </div>
+        <div class="nav-item px-2">
+            <NavLink class="nav-link" href="employeeWithouEducation">
+                <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Сотрудники без высшего образования
+            </NavLink>
+        </div>
+        <div class="nav-item px-2">
+            <NavLink class="nav-link" href="EmployesMissmatchedEduction">
+                <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Сотрудники не на своей должности
+            </NavLink>
+        </div>
+        <div class="nav-item px-2">
+            <NavLink class="nav-link" href="/employees/children-count">
+                <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Сотрудники с детьми 
+            </NavLink>
+        </div>
+        <div class="nav-item px-2">
+            <NavLink class="nav-link" href="AllChildren">
+                <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Список всех детей
+            </NavLink>
+        </div>
+        <div class="nav-item px-2">
+            <NavLink class="nav-link" href="Not_in_city">
+                <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Живущие не в городе
+            </NavLink>
+        </div>
+        <div class="nav-item px-2">
+            <NavLink class="nav-link" href="dept-employees">
+                <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Сотрудники по отделам
+            </NavLink>
+        </div>
+        <div class="nav-item px-2">
+            <NavLink class="nav-link" href="employees-on-leave">
+                <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span>Отсутсвющие 
+            </NavLink>
+        </div>
+    </nav>
+</div>
+
+@code {
+    private bool collapseNavMenu = true;
+
+    private string? NavMenuCssClass => collapseNavMenu ? "collapse" : null;
+
+    private void ToggleNavMenu()
+    {
+        collapseNavMenu = !collapseNavMenu;
+    }
+ 
+}

@@ -1,0 +1,95 @@
+﻿@page "/EmployesMissmatchedEduction"
+@using WebPract.DataAccess
+@using WebPract.DataAccess.Model
+
+<h3>Сотрудники с несоответствием образования должности</h3>
+
+@if (employees == null)
+{
+    <p>Загрузка...</p>
+}
+else if (employees.Count == 0)
+{
+    <div class="alert alert-success">
+        Все сотрудники соответствуют требованиям по образованию.
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped">
+            <thead>
+            <tr>
+                <th>ФИО</th>
+                <th>Должность</th>
+                <th>Требуемое образование</th>
+                <th>Фактическое образование</th>
+            </tr>
+            </thead>
+            <tbody>
+            @foreach (var emp in employees)
+            {
+                <tr>
+                    <td>@emp.LastName @emp.FirstName @emp.MiddleName</td>
+                    <td>@emp.Position.Title</td>
+                    <td>@FormatLevel(emp.Position.RequiredEducationLevel)</td>
+                    <td>
+                        @if (emp.Educations.Any())
+                        {
+                            @(string.Join("; ", emp.Educations.Select(e => FormatLevel(e.Level))))
+                        }
+                        else
+                        {
+                            <em>Не указано</em>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private List<Employee>? employees;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var query = @"
+        {
+            employeesWithMismatchedEducation {
+                id
+                lastName
+                firstName
+                middleName
+                position {
+                    title
+                    requiredEducationLevel
+                }
+                department { name }
+                educations {
+                    level
+                }
+            }
+        }";
+
+        employees = await Query.ExecuteQueryReturnListAsync<Employee>(
+            "employeesWithMismatchedEducation", query);
+    }
+
+    private string FormatLevel(string levelStr)
+    {
+        return levelStr switch
+        {
+            "SECONDARY" => "Среднее",
+            "SECONDARY_SPECIAL" => "Среднее специальное",
+            "INCOMPLETE_HIGHER" => "Неполное высшее",
+            "HIGHER" => "Высшее",
+            "BACHELOR" => "Бакалавр",
+            "MASTER" => "Магистр",
+            "PHD" => "Кандидат наук",
+            "DOCTOR_OF_SCIENCES" => "Доктор наук",
+            _ => levelStr
+        };
+    }
+}

@@ -1,0 +1,123 @@
+﻿@page "/dept-employees"
+@using WebPract.DataAccess
+@using WebPract.DataAccess.Model
+
+<h3>Выберите отдел для просмотра сотрудников</h3>
+
+<div class="mb-3" style="max-width: 400px;">
+    <label for="departmentSelect" class="form-label">Отдел:</label>
+    <select id="departmentSelect" class="form-select" @onchange="OnDepartmentChange">
+        <option value="">— Выберите отдел —</option>
+        @foreach (var dept in departments)
+        {
+            <option value="@dept.Id">@dept.Name</option>
+        }
+    </select>
+</div>
+
+@if (isLoading)
+{
+    <p>Загрузка сотрудников...</p>
+}
+else if (selectedDepartmentId.HasValue && employees != null)
+{
+    var deptName = departments.FirstOrDefault(d => d.Id == selectedDepartmentId)?.Name;
+    <h4>Сотрудники отдела: @deptName</h4>
+
+    @if (employees.Count == 0)
+    {
+        <div class="alert alert-warning">В этом отделе нет сотрудников.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>ФИО</th>
+                        <th>Город</th>
+                        <th>Email</th>
+                        <th>Должность</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var emp in employees)
+                    {
+                        <tr>
+                            <td>@emp.LastName @emp.FirstName @(emp.MiddleName ?? "")</td>
+                            <td>@(emp.City ?? "—")</td>
+                            <td>@(emp.Email ?? "—")</td>
+                            <td>@(emp.Position?.Title ?? "—")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}
+
+@code {
+    private List<Department> departments = new();
+    private List<Employee> employees = new();
+    private int? selectedDepartmentId = null;
+    private bool isLoading = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var deptQuery = @"
+        {
+            departments {
+                id
+                name
+            }
+        }";
+
+        departments = await Query.ExecuteQueryReturnListAsync<Department>("departments", deptQuery) ?? new();
+    }
+
+    private async Task OnDepartmentChange(ChangeEventArgs e)
+    {
+        if (e.Value is null || string.IsNullOrEmpty(e.Value.ToString()))
+        {
+            selectedDepartmentId = null;
+            employees = new();
+            return;
+        }
+
+        if (int.TryParse(e.Value.ToString(), out int deptId))
+        {
+            selectedDepartmentId = deptId;
+            await LoadEmployees(deptId);
+        }
+        else
+        {
+            selectedDepartmentId = null;
+            employees = new();
+        }
+    }
+
+    private async Task LoadEmployees(int deptId)
+    {
+        isLoading = true;
+        StateHasChanged();
+
+        var empQuery = $@"
+        {{
+            departmentEmployees(departmentId: {deptId}) {{
+                id
+                lastName
+                firstName
+                middleName
+                city
+                email
+                position {{
+                    title
+                }}
+            }}
+        }}";
+
+        employees = await Query.ExecuteQueryReturnListAsync<Employee>("departmentEmployees", empQuery) ?? new();
+        isLoading = false;
+        StateHasChanged();
+    }
+}

@@ -1,0 +1,58 @@
+﻿@page "/AllChildren"
+@using WebPract.DataAccess
+@using WebPract.DataAccess.Model
+
+<h3>Список всех детей сотрудников</h3>
+
+@if (employeeChildren == null)
+{
+    <p>Загрузка...</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped">
+            <thead>
+            <tr>
+                <th>ФИО ребенка</th>
+                <th>Дата рождения</th>
+                <th>Родитель (сотрудник)</th>
+            </tr>
+            </thead>
+            <tbody>
+            @foreach (var child in employeeChildren.OrderBy(ec => ec.LastName))
+            {
+                <tr>
+                    <td>@child.LastName @child.FirstName @child.MiddleName</td>
+                    <td>@child.BirthDate.ToString("dd.MM.yyyy")</td>
+                    <td>@child.Employee?.LastName @child.Employee?.FirstName</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private List<EmployeeChild>? employeeChildren;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var query = @"
+        query {
+            employeeChildren {
+                lastName
+                firstName
+                middleName
+                birthDate
+                employee {
+                    firstName
+                    lastName
+                }
+            }
+        }";
+
+        employeeChildren = await Query.ExecuteQueryReturnListAsync<EmployeeChild>(
+            "employeeChildren", query);
+    }
+}

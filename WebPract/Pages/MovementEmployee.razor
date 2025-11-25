@@ -1,0 +1,98 @@
+﻿@page "/movements/{EmployeeId:int}"
+@using WebPract.DataAccess
+@using WebPract.DataAccess.Model
+@inject NavigationManager Navigation
+
+<h3>Приказы по перемещениям сотрудника</h3>
+
+@if (movements == null)
+{
+    <p>Загрузка приказов...</p>
+}
+else if (movements.Count == 0)
+{
+    <div class="alert alert-info">
+        Для этого сотрудника нет записей о перемещениях.
+    </div>
+}
+else
+{
+    <div class="list-group">
+        @foreach (var m in movements.OrderBy(m => m.Date))
+        {
+            <div class="list-group-item">
+                <div class="d-flex justify-content-between">
+                    <strong>@FormatMovementType(m.Type)</strong>
+                    <span class="text-muted">@m.Date.ToString("dd.MM.yyyy")</span>
+                </div>
+                @if (!string.IsNullOrEmpty(m.OrderNumber))
+                {
+                    <p class="mb-1"><small>Приказ №@m.OrderNumber</small></p>
+                }
+
+                <p class="mb-1">
+                    @if (m.PreviousPosition != null || m.PreviousDepartment != null)
+                    {
+                        <text>Был: </text>
+                        @(m.PreviousPosition?.Title ?? "—")  @(m.PreviousDepartment?.Name ?? "—")
+                        <br />
+                    }
+                    <strong>Стал:</strong> @m.NewPosition.Title в @m.NewDepartment.Name
+                </p>
+
+                @if (!string.IsNullOrEmpty(m.Comments))
+                {
+                    <p class="text-muted mb-0"><small>@m.Comments</small></p>
+                }
+            </div>
+        }
+    </div>
+}
+
+<div class="mt-3">
+    <button class="btn btn-secondary" @onclick="GoBack">← Назад к карточке</button>
+</div>
+
+@code {
+    [Parameter] public int EmployeeId { get; set; } 
+    private List<ServiceMovement>? movements;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var query = $@"
+        {{
+            serviceMovementsByEmployee(employeeId: {EmployeeId}) {{
+                id
+                type
+                date
+                orderNumber
+                comments
+                previousPosition {{ title }}
+                newPosition {{ title }}
+                previousDepartment {{ name }}
+                newDepartment {{ name }}
+            }}
+        }}";
+
+        movements = await Query.ExecuteQueryReturnListAsync<ServiceMovement>(
+            "serviceMovementsByEmployee", query);
+    }
+
+    private string FormatMovementType(string type)
+    {
+        return type switch
+        {
+            "HIRING" => "Приём на работу",
+            "TRANSFER" => "Перевод",
+            "PROMOTION" => "Повышение",
+            "DEMOTION" => "Понижение",
+            "DISMISSAL" => "Увольнение",
+            _ => type
+        };
+    }
+
+    private void GoBack()
+    {
+        Navigation.NavigateTo($"/employee/{EmployeeId}");
+    }
+}

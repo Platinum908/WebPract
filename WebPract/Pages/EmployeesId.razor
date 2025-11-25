@@ -1,0 +1,100 @@
+﻿@page "/employee/{Id:int}"
+@using WebPract.DataAccess
+@using WebPract.DataAccess.Model
+@inject NavigationManager Navigation
+
+<h3>Личная карточка сотрудника</h3>
+
+@if (employee == null)
+{
+    <p>Загрузка...</p>
+}
+else
+{
+    <div class="card">
+        <div class="card-body">
+            <h5>@employee.LastName @employee.FirstName @employee.MiddleName</h5>
+            <p><strong>Должность:</strong> @employee.Position.Title</p>
+            <p><strong>Отдел:</strong> @employee.Department.Name</p>
+            <p><strong>Адрес:</strong> @employee.Address, @employee.City</p>
+
+            <p><strong>Количество детей:</strong> @employee.ChildrenCount</p>
+
+            <h6>Дети:</h6>
+            @if (employee.Children.Any())
+            {
+                <ul>
+                    @foreach (var child in employee.Children)
+                    {
+                        <li>@child.LastName @child.FirstName (@child.BirthDate.ToString("dd.MM.yyyy"))</li>
+                    }
+                </ul>
+            }
+            else
+            {
+                <p>Детей нет</p>
+            }
+
+            <h6>Образование:</h6>
+            @if (employee.Educations.Any())
+            {
+                <ul>
+                    @foreach (var edu in employee.Educations)
+                    {
+                        <li>
+                            @edu.InstitutionName — @edu.Specialty (@edu.Level), @edu.GraduationYear
+                        </li>
+                    }
+                </ul>
+            }
+            else
+            {
+                <p>Образование не указано</p>
+            }
+
+            <h6>Перемещения:</h6>
+            <button class="btn btn-primary" @onclick="ShowMovements">Показать приказы</button>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private Employee? employee;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var query = $@"
+        {{
+            employee(id: {Id}) {{
+                id
+                lastName
+                firstName
+                middleName
+                address
+                city
+                childrenCount
+                position {{ title }}
+                department {{ name }}
+                children {{
+                    lastName
+                    firstName
+                    birthDate
+                }}
+                educations {{
+                    institutionName
+                    specialty
+                    level
+                    graduationYear
+                }}
+            }}
+        }}";
+
+        employee = await Query.ExecuteQueryAsync<Employee>("employee", query);
+    }
+
+    private void ShowMovements()
+    {
+        Navigation.NavigateTo($"/movements/{Id}");
+    }
+}

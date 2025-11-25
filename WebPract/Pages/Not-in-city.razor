@@ -1,0 +1,84 @@
+﻿@page "/Not_in_city"
+@using WebPract.DataAccess
+@using WebPract.DataAccess.Model
+
+<h3>Сотрудники, проживающие не в указанном городе</h3>
+
+<div class="mb-3">
+    <label for="cityInput" class="form-label">Город для исключения:</label>
+    <input @bind="cityFilter" @bind:event="oninput" type="text" class="form-control" id="cityInput" placeholder="Введите город" style="max-width: 300px;" />
+</div>
+
+@if (employees == null)
+{
+    <p>Загрузка...</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped">
+            <thead>
+            <tr>
+                <th>ФИО</th>
+                <th>Город</th>
+                <th>Отдел</th>
+                <th>Должность</th>
+            </tr>
+            </thead>
+            <tbody>
+            @foreach (var emp in filteredEmployees.OrderBy(e => e.LastName))
+            {
+                <tr>
+                    <td>@emp.LastName @emp.FirstName</td>
+                    <td>@emp.City</td>
+                    <td>@emp.Department?.Name</td>
+                    <td>@emp.Position?.Title</td>
+                    
+                </tr>
+            }
+            </tbody>
+        </table>
+
+        @if (!filteredEmployees.Any())
+        {
+            <div class="alert alert-info">
+                Сотрудники, не проживающие в городе '@cityFilter', не найдены
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<Employee>? employees;
+    private string cityFilter = "";
+    private List<Employee> filteredEmployees => employees?
+        .Where(e => string.IsNullOrEmpty(cityFilter) ||
+                    (e.City != null && !e.City.ToLower().Contains(cityFilter.ToLower())))
+        .ToList() ?? new List<Employee>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadEmployees();
+    }
+
+    private async Task LoadEmployees()
+    {
+        var query = @"
+        query {
+            employeesNotInCity(city: """") {
+                lastName
+                firstName
+                city
+                department {
+                    name
+                }
+                position {
+                    title
+                }
+            }
+        }";
+
+        employees = await Query.ExecuteQueryReturnListAsync<Employee>(
+            "employeesNotInCity", query);
+    }
+}
